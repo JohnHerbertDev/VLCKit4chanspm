@@ -1,22 +1,31 @@
 // swift-tools-version:5.9
 import PackageDescription
 
+// VLCKit4chan — codec-stripped MobileVLCKit binary distribution for iOS.
+//
 // After each GitHub Actions run, update url + checksum from the build log
 // or the .sha256 release asset.
 //
 // For local iteration (before publishing a release):
-//   .binaryTarget(name: "FFmpeg4chan", path: "./output/FFmpeg4chan.xcframework")
+//   .binaryTarget(name: "MobileVLCKit", path: "./output/VLCKit.xcframework")
+//
+// IMPORTANT: the binaryTarget name must match the module inside the
+// xcframework. VLCKit's Apple build produces VLCKit.xcframework containing
+// MobileVLCKit.framework on iOS, so the target — and the import in your app —
+// is `MobileVLCKit`, not `VLCKit4chan`. Verify with:
+//   find output/VLCKit.xcframework -name "*.framework"
 
 let package = Package(
-    name: "FFmpeg4chan",
+    name: "VLCKit4chan",
+    // Bump this if the built VLCKit declares a higher minimum deployment.
     platforms: [.iOS(.v13)],
     products: [
-        .library(name: "FFmpeg4chan", targets: ["FFmpeg4chan"])
+        .library(name: "VLCKit4chan", targets: ["MobileVLCKit"])
     ],
     targets: [
         .binaryTarget(
-            name: "FFmpeg4chan",
-            url: "https://github.com/<your-org>/<your-repo>/releases/download/<tag>/FFmpeg4chan.xcframework.zip",
+            name: "MobileVLCKit",
+            url: "https://github.com/<your-org>/<your-repo>/releases/download/<tag>/VLCKit.xcframework.zip",
             checksum: "<paste-sha256-from-build-output>"
         )
     ]
@@ -25,16 +34,16 @@ let package = Package(
 // ---------------------------------------------------------------------------
 // Usage in your app:
 //
-// import FFmpeg4chan   (gives you access to the FFmpeg C API)
+// import MobileVLCKit   (the product you add in Xcode is "VLCKit4chan")
 //
-// Transcode pipeline:
-//   1. URLSession.downloadTask  → save raw file to disk (any format)
+// Playback pipeline:
+//   1. URLSession.downloadTask  → save raw file to disk
 //   2. Check extension:
-//        .webm → transcode with FFmpeg: VP8/VP9+Vorbis/Opus → H.264+AAC → .mp4
-//        .ogg  → transcode with FFmpeg: Vorbis → AAC → .m4a
-//        else  → file is already AVFoundation-compatible, play directly
-//   3. AVPlayer / AVAudioPlayer for playback
+//        .webm → VLCMediaPlayer plays VP8/VP9 + Vorbis/Opus directly
+//        .ogg  → VLCMediaPlayer plays Vorbis directly
+//        else  → AVPlayer (MP4/H.264+AAC, MP3, FLAC are handled natively)
+//   3. Render with mediaPlayer.drawable = someView
 //
-// The encoders h264_videotoolbox and aac_at call iOS system frameworks
-// (VideoToolbox / AudioToolbox) — no software encoder is bundled.
+// Never route MP4/MP3/FLAC to VLCKit in this build — those decoders are
+// deliberately stripped to keep the IPA small.
 // ---------------------------------------------------------------------------
