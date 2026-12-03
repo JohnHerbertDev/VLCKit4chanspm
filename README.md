@@ -62,6 +62,15 @@ DVD/Blu-ray, all streaming protocols (RTSP, HTTP live, SMB, NFS, FTP).
 VLC core itself (~8–12 MB) ships regardless of codec selection — it is the
 unavoidable overhead of the VLC framework.
 
+> ⚠️ **Routing rule:** this build is tuned for 4chan only. 4chan serves
+> WebM (VP8/VP9 + Vorbis/Opus) and MP4 (H.264/AAC); everything else is
+> played by AVFoundation. Never hand an MP4, MP3, or FLAC file to
+> `VLCMediaPlayer` — those decoders are deliberately absent and playback
+> will fail. Stick to the extension check shown above.
+
+> 💡 MP4, MP3, and FLAC are handled by AVFoundation on iOS 11+, so VLC
+> does not need those decoders for 4chan content.
+
 ---
 
 ## Requirements
@@ -154,11 +163,13 @@ When it completes:
 
 ### 7. Update Package.swift
 
-Open `Package.swift` and replace the placeholder values:
+Open `Package.swift` and replace the placeholder values. Note the target
+name is `MobileVLCKit` — it must match the module inside the xcframework
+(verify with `find output/VLCKit.xcframework -name "*.framework"`):
 
 ```swift
 .binaryTarget(
-    name: "VLCKit4chan",
+    name: "MobileVLCKit",
     url: "https://github.com/<your-username>/<your-repo>/releases/download/<tag>/VLCKit.xcframework.zip",
     checksum: "<sha256-from-build-log>"
 )
@@ -200,7 +211,7 @@ need a published release:
 
 ```swift
 .binaryTarget(
-    name: "VLCKit4chan",
+    name: "MobileVLCKit",
     path: "./output/VLCKit.xcframework"
 )
 ```
@@ -214,7 +225,12 @@ need a published release:
 1. In Xcode: **File → Add Package Dependencies**
 2. Enter your repo URL: `https://github.com/<your-username>/<your-repo>`
 3. Select the version rule (exact version recommended for binary targets)
-4. Add **VLCKit4chan** to your app target
+4. Add the **VLCKit4chan** product to your app target
+
+> The **product** is `VLCKit4chan`; the **module** you import is
+> `MobileVLCKit`. If `import MobileVLCKit` fails, run
+> `find output/VLCKit.xcframework -name "*.framework"` and align the
+> `binaryTarget` name (and import) with whatever framework is inside.
 
 ### Via Package.swift
 
@@ -225,7 +241,7 @@ dependencies: [
 targets: [
     .target(
         name: "YourApp",
-        dependencies: ["VLCKit4chan"]
+        dependencies: ["MobileVLCKit"]
     )
 ]
 ```
@@ -235,7 +251,7 @@ targets: [
 ## Using VLCKit in your app
 
 ```swift
-import VLCKit4chan
+import MobileVLCKit
 
 class PlayerViewController: UIViewController {
     private let mediaPlayer = VLCMediaPlayer()
@@ -347,6 +363,11 @@ build — SPM binary targets do not auto-update.
   historically broken when VLC reorganised its audio/video module hierarchy.
   `verify_flags()` will catch this and fail loudly rather than silently
   building an unstripped binary.
+
+- **The binary target must be named after the module.** SwiftPM requires the
+  `binaryTarget` name to match the framework inside the xcframework. On iOS
+  that is `MobileVLCKit`; if VLC upstream renames it, update both
+  `Package.swift` and your `import` line.
 
 ---
 
