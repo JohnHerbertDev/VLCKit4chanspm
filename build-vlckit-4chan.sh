@@ -188,14 +188,15 @@ build_xcframework() {
 
   cd "${VLCKIT_DIR}"
 
-  log "Building universal VLCKit.xcframework (device + simulator, arm64 + x86_64)..."
+  # Prevent Ninja (used by Meson to build dav1d and other contribs) from
+  # inheriting GNU Make's pipe-mode Jobserver, which this Ninja build
+  # rejects with:
+  #   ninja: error: Could not initialize jobserver: Invalid file descriptors
+  # Ninja only understands the fifo-mode Jobserver form; GNU Make passes
+  # pipe mode. Clearing MAKEFLAGS lets Ninja manage its own parallelism.
+  unset MAKEFLAGS
 
-  # IMPORTANT: -f is required. Without it, BUILD_FRAMEWORK stays at its
-  # default of "no", and the upstream script exits right after printing
-  # "all done" -- it never reaches the code that builds VLCKit.xcframework
-  # at all. With -f (and the default FARCH="all"), a single invocation
-  # builds device arm64 + simulator arm64 + simulator x86_64 and combines
-  # them into one xcframework itself.
+  log "Building universal VLCKit.xcframework (device + simulator, arm64 + x86_64)..."
   ./compileAndBuildVLCKit.sh -f
 
   local xcframework_path="${BUILD_DIR}/iOS/VLCKit.xcframework"
